@@ -1,73 +1,148 @@
-# Hotel Management System
+# Hotel Management System (Python + MySQL + CustomTkinter)
 
-A Python + MySQL hotel management application with a modern CustomTkinter GUI for booking, check-in/out, room service, search, updates, and cancellations.
+A desktop-based Hotel Management System developed using Python, MySQL, and CustomTkinter. The application provides a complete solution for hotel operations including room booking, guest management, check-in/check-out processing, room service management, and reservation administration through a modern graphical user interface.
 
 ## Features
 
-- **Dashboard** — Live room occupancy and active booking overview
-- **Booking** — Search vacant rooms by type/option and create reservations
-- **Check-In / Check-Out** — Guest lifecycle management with validation
-- **Room Service** — Time-aware food menu and order placement
-- **Search / Update / Cancel** — Manage existing bookings
+### Guest Management
 
-## Project Structure
+- Create and manage guest reservations
+- Search guest records
+- Update guest information
+- Cancel reservations
 
-```
-├── main.py                 # Application entry point
-├── database/               # Connection management & SQL schema
-├── models/                 # Data models (Guest, Room, Food)
-├── services/               # Business logic layer
-├── ui/                     # CustomTkinter GUI
-├── utils/                  # Config, validators, helpers
-└── tests/                  # Integration tests
-```
+### Room Management
 
-## Requirements
+- View room availability
+- Filter rooms by type and category
+- Real-time occupancy tracking
+- Room status management
+
+### Check-In / Check-Out
+
+- Guest check-in processing
+- Guest check-out processing
+- Booking validation
+- Occupancy updates
+
+### Room Service
+
+- Food menu management
+- Time-based menu availability
+- Order placement system
+
+### Dashboard
+
+- Occupancy overview
+- Active booking statistics
+- Room availability summary
+
+## Technology Stack
 
 - Python 3.10+
-- MySQL Server 8.0+
+- MySQL 8.0+
+- CustomTkinter
+- mysql-connector-python
+- python-dotenv
 
-## Setup
+## Architecture
 
-1. **Clone the repository**
+The application follows a layered architecture:
 
-   ```bash
-   git clone <repository-url>
-   cd "Hotel Mangement"
-   ```
+```text
+UI Layer (CustomTkinter)
+          │
+          ▼
+Business Logic Layer (Services)
+          │
+          ▼
+Database Layer
+          │
+          ▼
+MySQL Database
+```
 
-2. **Create a virtual environment (recommended)**
+### Project Structure
 
-   ```bash
-   python -m venv venv
-   venv\Scripts\activate        # Windows
-   source venv/bin/activate     # macOS/Linux
-   ```
+```text
+Hotel-Management-System/
+│
+├── main.py
+├── database/
+│   ├── connection.py
+│   ├── schema.sql
+│   └── migrate_statuses.py
+│
+├── models/
+├── services/
+├── ui/
+├── utils/
+├── tests/
+│
+├── requirements.txt
+├── README.md
+├── .env.example
+└── .gitignore
+```
 
-3. **Install dependencies**
+## Installation
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+### Clone Repository
 
-4. **Configure the database**
+```bash
+git clone https://github.com/<username>/<repository>.git
+cd <repository>
+```
 
-   Copy `.env.example` to `.env` and set your MySQL credentials:
+### Create Virtual Environment
 
-   ```
-   DB_HOST=localhost
-   DB_USER=root
-   DB_PASSWORD=your_password
-   DB_NAME=hotel
-   DB_PORT=3306
-   ```
+```bash
+python -m venv venv
+```
 
-5. **Initialize the database**
+Windows:
 
-   ```bash
-   mysql -u root -p < database/schema.sql
-   python database/migrate_statuses.py   # if upgrading from legacy data
-   ```
+```bash
+venv\Scripts\activate
+```
+
+Linux/macOS:
+
+```bash
+source venv/bin/activate
+```
+
+### Install Dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+## Database Configuration
+
+Create a `.env` file from `.env.example`.
+
+```env
+DB_HOST=localhost
+DB_USER=root
+DB_PASSWORD=your_password
+DB_NAME=hotel
+DB_PORT=3306
+```
+
+## Database Setup
+
+Create the database schema:
+
+```bash
+mysql -u root -p < database/schema.sql
+```
+
+If upgrading an older database:
+
+```bash
+python database/migrate_statuses.py
+```
 
 ## Running the Application
 
@@ -83,15 +158,20 @@ python -m unittest tests.test_services -v
 
 ## Security Improvements
 
-- Parameterized SQL queries (no string concatenation)
-- Credentials loaded from environment variables via `.env`
-- Input validation on all user-facing forms
-- Centralized database connection management with transactions
+- Environment-based configuration
+- Parameterized SQL queries
+- Input validation
+- Transaction management
+- Centralized database connections
 
-## Legacy Code
+## Future Enhancements
 
-Original console-based modules are preserved in `legacy/` for reference.
+- PDF receipt generation
+- Reporting dashboard
+- Data export functionality
+- Room service order history
+- Analytics and insights
 
 ## License
 
-Educational / academic project.
+This project was developed for educational and academic purposes.
