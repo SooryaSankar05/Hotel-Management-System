@@ -1,0 +1,44 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+## [2.0.0] - 2026-06-15
+
+### Added
+- CustomTkinter GUI with sidebar navigation and dashboard
+- Layered architecture: `database/`, `models/`, `services/`, `ui/`, `utils/`
+- Centralized `DatabaseManager` with transaction support
+- Environment-based configuration (`.env` / `.env.example`)
+- Parameterized SQL queries across all services
+- Input validation utilities for names, dates, and booking codes
+- Integration test suite covering full booking lifecycle
+- `README.md`, `requirements.txt`, `.gitignore`
+- Database schema with indexes and foreign keys (`database/schema.sql`)
+- Status normalization for legacy data (`database/migrate_statuses.py`)
+
+### Fixed
+- Days calculation now uses actual date difference instead of day-of-month subtraction
+- Check-out no longer deletes guest records when validation fails
+- Check-out invalid code no longer redirects to check-in flow
+- Removed recursive calls that could cause stack overflow
+- Replaced `exit()` calls that terminated the entire application
+- Fixed inverted date comparison logic in update module
+- Fixed stale room data loaded once at module import
+- Fixed food dish category mismatch (`Soup` vs `Soups`)
+- Normalized inconsistent status strings (`Checked in` vs `Checked In`)
+- Fixed broken `ges.py` referencing undefined variables
+
+### Changed
+- Replaced hardcoded database credentials with environment variables
+- Consolidated duplicate search/display logic into `GuestService`
+- Moved legacy console modules to `legacy/` folder
+- Entry point changed from `menu.py` to `main.py`
+
+### Security
+- Eliminated SQL injection vectors from string-formatted queries
+- Removed plaintext password duplication across 8+ files
+
+## [1.0.0] - Original
+
+- Console-based hotel management system
+- Basic booking, check-in, check-out, room service, search, update, cancel
