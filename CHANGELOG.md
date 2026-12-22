@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented in this file.
 
+## [Unreleased]
+
+### Removed
+- The `legacy/` console scripts, which 2.0.0 replaced and which contained hard-coded database logins
+
 ## [2.0.0] - 2026-06-15
 
 ### Added
