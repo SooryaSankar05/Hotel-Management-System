@@ -37,3 +37,16 @@ jobs:
       - run: pip install -r requirements.txt
       - run: mysql -h 127.0.0.1 -u root hotel_test < database/schema.sql
       - run: python -m unittest -v
+      - name: Check the upgrade script on a database from version 2.0.0
+        run: |
+          db() { mysql -h 127.0.0.1 -u root -N "$@"; }
+          db -e "CREATE DATABASE old"
+          db old < database/schema.sql
+          db old -e "ALTER TABLE guest DROP COLUMN Charge, DROP COLUMN ClosedAt;
+            INSERT INTO guest VALUES
+              (1111, 'Staying', CURDATE(), 'D201', CURDATE(), CURDATE() + INTERVAL 1 DAY, 'Checked In', 1, 80),
+              (2222, 'Future', CURDATE(), 'D202', CURDATE() + INTERVAL 9 DAY, CURDATE() + INTERVAL 10 DAY, 'Not Checked In', 1, 80);
+            UPDATE room SET Status = 'Occupied' WHERE Roomno IN ('D201', 'D202');"
+          db old < database/upgrade_history.sql
+          test "$(db old -e "SELECT GROUP_CONCAT(Roomno) FROM room WHERE Status = 'Occupied'")" = "D201"
+          test "$(db old -e "SELECT COUNT(*) FROM guest WHERE Charge IS NULL AND ClosedAt IS NULL")" = "2"

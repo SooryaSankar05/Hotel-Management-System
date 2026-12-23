@@ -35,6 +35,7 @@ class Guest:
     status: str
     days: int
     total: int
+    charge: Optional[float] = None  # final amount billed, set when the booking closes
 
     @classmethod
     def from_row(cls, row: tuple) -> "Guest":
@@ -50,6 +51,7 @@ class Guest:
             status=normalize_status(row[6]),
             days=int(row[7]),
             total=int(row[8]),
+            charge=None if row[9] is None else float(row[9]),
         )
 
     @property
@@ -67,6 +69,7 @@ class Guest:
             self.status,
             self.days,
             self.total,
+            self.charge,
         )
 
 

@@ -77,7 +77,7 @@ class DashboardFrame(ctk.CTkFrame):
         self._create_stat_card("Pending Check-in", str(pending), 3)
 
         self.bookings_text.delete("1.0", "end")
-        guests = self.guest_service.get_all_guests()
+        guests = self.guest_service.get_active_guests()
         if not guests:
             self.bookings_text.insert("end", "No active bookings.\n")
             return

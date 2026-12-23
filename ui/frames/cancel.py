@@ -6,6 +6,7 @@ from tkinter import messagebox
 from services.guest_service import GuestService
 from ui.theme import COLORS, FONT_BODY, FONT_TITLE
 from ui.widgets import GUEST_COLUMNS, DataTable, StatusMessage
+from utils.status import STATUS_NOT_CHECKED_IN
 from utils.validators import validate_booking_code
 
 
@@ -57,10 +58,10 @@ class CancelFrame(ctk.CTkFrame):
                 raise ValueError("Invalid booking code.")
             self.current_guest = guest
             self.table.set_data([guest.as_tuple()])
-            charge = guest.cancellation_charge
-            self.charge_label.configure(
-                text=f"Cancellation charge (10%): {charge}"
-            )
+            text = ""
+            if guest.status == STATUS_NOT_CHECKED_IN:
+                text = f"Cancellation charge (10%): {guest.cancellation_charge}"
+            self.charge_label.configure(text=text)
             self.status.show_info("Booking loaded.")
         except Exception as exc:
             self.status.show_error(str(exc))
@@ -76,10 +77,10 @@ class CancelFrame(ctk.CTkFrame):
                 f"Cancellation charge: {charge}",
             ):
                 return
-            self.service.cancel_booking(self.current_guest.code)
+            charge = self.service.cancel_booking(self.current_guest.code)
             self.current_guest = None
             self.table.set_data([])
             self.charge_label.configure(text="")
-            self.status.show_info("Booking cancelled. Room is now vacant.")
+            self.status.show_info(f"Booking cancelled. Charge: {charge}")
         except Exception as exc:
             self.status.show_error(str(exc))

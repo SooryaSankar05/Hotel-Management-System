@@ -16,6 +16,7 @@ GUEST_COLUMNS = [
     "Status",
     "Days",
     "Total",
+    "Charged",
 ]
 
 
@@ -65,7 +66,8 @@ class DataTable(ctk.CTkFrame):
     def set_data(self, rows):
         self.tree.delete(*self.tree.get_children())
         for row in rows:
-            self.tree.insert("", "end", values=row)
+            values = ["" if value is None else value for value in row]
+            self.tree.insert("", "end", values=values)
 
     def get_selected(self):
         selected = self.tree.selection()

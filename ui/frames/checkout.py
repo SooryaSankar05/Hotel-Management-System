@@ -84,9 +84,9 @@ class CheckoutFrame(ctk.CTkFrame):
             ):
                 return
 
-            self.service.check_out(code)
+            charge = self.service.check_out(code)
             self.details.delete("1.0", "end")
             self._current_code = None
-            self.status.show_info("Check-out complete. Payment recorded. Room freed.")
+            self.status.show_info(f"Check-out complete. Charged: {charge}. Room freed.")
         except Exception as exc:
             self.status.show_error(str(exc))

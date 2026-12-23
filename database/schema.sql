@@ -29,6 +29,8 @@ CREATE TABLE IF NOT EXISTS guest (
     Status VARCHAR(30) NOT NULL DEFAULT 'Not Checked In',
     Days INT NOT NULL,
     Total INT NOT NULL,
+    Charge DECIMAL(10, 2),
+    ClosedAt DATETIME,
     FOREIGN KEY (Room) REFERENCES room(Roomno),
     INDEX idx_guest_status (Status),
     INDEX idx_guest_room (Room)
