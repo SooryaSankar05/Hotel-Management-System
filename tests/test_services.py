@@ -3,7 +3,7 @@
 import unittest
 from datetime import date, timedelta
 
-from database.connection import get_db
+from database.connection import DatabaseManager, get_db
 from services.booking_service import BookingService
 from services.checkin_service import CheckinService
 from services.checkout_service import CheckoutService
@@ -44,6 +44,19 @@ class TestRoomService(unittest.TestCase):
         self.assertIn("Vacant", counts)
 
 
+class TestConnection(unittest.TestCase):
+    def test_reads_see_changes_from_another_pc(self):
+        other_pc = DatabaseManager()
+        self.addCleanup(other_pc.close)
+        service = RoomService()
+        service.set_room_status("S101", "Vacant")
+        self.assertEqual(service.get_room("S101").status, "Vacant")
+        with other_pc.transaction() as cursor:
+            cursor.execute("UPDATE room SET Status = 'Occupied' WHERE Roomno = 'S101'")
+        self.assertEqual(service.get_room("S101").status, "Occupied")
+        service.set_room_status("S101", "Vacant")
+
+
 class TestGuestWorkflow(unittest.TestCase):
     """End-to-end booking lifecycle test using a temporary room."""
 
@@ -62,7 +75,6 @@ class TestGuestWorkflow(unittest.TestCase):
             "UPDATE room SET Status = 'Vacant' WHERE Roomno = %s", (cls.test_room,)
         )
         cursor.execute("DELETE FROM guest WHERE Room = %s", (cls.test_room,))
-        cls.db.commit()
         cursor.close()
 
     @classmethod
@@ -73,7 +85,6 @@ class TestGuestWorkflow(unittest.TestCase):
         cursor.execute(
             "UPDATE room SET Status = 'Vacant' WHERE Roomno = %s", (cls.test_room,)
         )
-        cls.db.commit()
         cursor.close()
         cls.db.close()
 
