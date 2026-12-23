@@ -69,12 +69,6 @@ class DataTable(ctk.CTkFrame):
             values = ["" if value is None else value for value in row]
             self.tree.insert("", "end", values=values)
 
-    def get_selected(self):
-        selected = self.tree.selection()
-        if not selected:
-            return None
-        return self.tree.item(selected[0], "values")
-
 
 class StatusMessage(ctk.CTkLabel):
     """Inline status / error message label."""

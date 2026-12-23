@@ -15,4 +15,3 @@ COLORS = {
 FONT_TITLE = ("Segoe UI", 22, "bold")
 FONT_HEADING = ("Segoe UI", 16, "bold")
 FONT_BODY = ("Segoe UI", 13)
-FONT_SMALL = ("Segoe UI", 11)

@@ -5,6 +5,7 @@ import unittest
 from datetime import date, timedelta
 
 from database.connection import DatabaseManager, get_db
+from database.migrate_statuses import migrate_statuses
 from services.booking_service import BookingService
 from services.food_service import FoodService
 from services.guest_service import GuestService
@@ -203,6 +204,17 @@ class TestStay(DatabaseTestCase):
     def test_update_name(self):
         code = self.book(1, 2).code
         self.assertEqual(self.guests.update_name(code, "New Name").name, "New Name")
+
+
+class TestStatusMigration(DatabaseTestCase):
+    def test_old_status_with_full_stop_is_counted(self):
+        code = self.book(1, 2).code
+        with get_db().transaction() as cursor:
+            cursor.execute(
+                "UPDATE guest SET Status = 'not checked in.' WHERE code = %s", (code,)
+            )
+        migrate_statuses()
+        self.assertEqual(self.guests.count_by_status(), {"Not Checked In": 1})
 
 
 class TestFood(DatabaseTestCase):

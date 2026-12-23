@@ -3,7 +3,7 @@
 import customtkinter as ctk
 from tkinter import messagebox
 
-from services.checkout_service import CheckoutService
+from services.guest_service import GuestService
 from ui.theme import COLORS, FONT_BODY, FONT_TITLE
 from ui.widgets import StatusMessage
 from utils.validators import validate_booking_code
@@ -12,7 +12,7 @@ from utils.validators import validate_booking_code
 class CheckoutFrame(ctk.CTkFrame):
     def __init__(self, master, **kwargs):
         super().__init__(master, fg_color="transparent", **kwargs)
-        self.service = CheckoutService()
+        self.service = GuestService()
 
         ctk.CTkLabel(
             self, text="Guest Check-Out", font=FONT_TITLE, text_color=COLORS["text"]
@@ -48,15 +48,13 @@ class CheckoutFrame(ctk.CTkFrame):
         self.details.pack(fill="both", expand=True, padx=20, pady=10)
         self.status = StatusMessage(self)
         self.status.pack(pady=5)
-        self._current_code = None
 
     def load_booking(self) -> None:
         try:
             code = validate_booking_code(self.code_entry.get())
-            guest = self.service.get_guest_for_checkout(code)
+            guest = self.service.get_guest(code)
             if not guest:
                 raise ValueError("Invalid booking code.")
-            self._current_code = code
             food = self.service.get_food_total(code)
             self.details.delete("1.0", "end")
             self.details.insert(
@@ -77,7 +75,7 @@ class CheckoutFrame(ctk.CTkFrame):
     def process_checkout(self) -> None:
         try:
             code = validate_booking_code(self.code_entry.get())
-            guest = self.service.get_guest_for_checkout(code)
+            guest = self.service.get_guest(code)
             if not guest:
                 raise ValueError("Invalid booking code.")
             due = round(guest.total + self.service.get_food_total(code), 2)
@@ -90,7 +88,6 @@ class CheckoutFrame(ctk.CTkFrame):
 
             charge = self.service.check_out(code)
             self.details.delete("1.0", "end")
-            self._current_code = None
             self.status.show_info(f"Check-out complete. Charged: {charge}. Room freed.")
         except Exception as exc:
             self.status.show_error(str(exc))

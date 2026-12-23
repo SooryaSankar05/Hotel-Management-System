@@ -12,6 +12,8 @@ Existing databases need `database/upgrade_history.sql`. See the README.
 - GitHub Actions runs the tests against MySQL, including one stay through the real screens
 
 ### Fixed
+- Dashboard bookings are shown in a table, so the columns line up
+- The status migration also fixes the old "not checked in." value
 - Bookings can no longer start in the past
 - Dropdowns no longer accept typed text, which could search the wrong room type
 - The dashboard shows an error and keeps its last numbers when the database is unreachable
@@ -31,6 +33,7 @@ Existing databases need `database/upgrade_history.sql`. See the README.
 - `schema.sql` no longer creates or selects a database; pass the name to `mysql`
 
 ### Removed
+- Unused `tabulate` and `Pillow` packages, unused helpers, and two services that only passed calls along
 - The `legacy/` console scripts, which 2.0.0 replaced and which contained hard-coded database logins
 
 ## [2.0.0] - 2026-06-15

@@ -5,7 +5,7 @@ import customtkinter as ctk
 from services.guest_service import GuestService
 from services.room_service import RoomService
 from ui.theme import COLORS, FONT_BODY, FONT_HEADING, FONT_TITLE
-from ui.widgets import StatusMessage
+from ui.widgets import DataTable, StatusMessage
 
 
 class DashboardFrame(ctk.CTkFrame):
@@ -34,14 +34,19 @@ class DashboardFrame(ctk.CTkFrame):
             text_color=COLORS["text"],
         ).pack(anchor="w", padx=15, pady=10)
 
-        self.bookings_text = ctk.CTkTextbox(
+        self.bookings_table = DataTable(
             self.guests_table_frame,
-            font=FONT_BODY,
-            fg_color=COLORS["sidebar"],
-            text_color=COLORS["text"],
-            height=250,
+            columns=[
+                "Code",
+                "Name",
+                "Room",
+                "Check-In",
+                "Check-Out",
+                "Status",
+                "Total",
+            ],
         )
-        self.bookings_text.pack(fill="both", expand=True, padx=15, pady=(0, 15))
+        self.bookings_table.pack(fill="both", expand=True, padx=5, pady=5)
 
         ctk.CTkButton(
             self,
@@ -87,21 +92,11 @@ class DashboardFrame(ctk.CTkFrame):
         self._create_stat_card("Checked In", str(checked_in), 2)
         self._create_stat_card("Pending Check-in", str(pending), 3)
 
-        self.bookings_text.delete("1.0", "end")
-        if not guests:
-            self.bookings_text.insert("end", "No active bookings.\n")
-            return
-
-        header = (
-            f"{'Code':<8}{'Name':<18}{'Room':<8}{'Check-In':<12}"
-            f"{'Check-Out':<12}{'Status':<16}{'Total':<8}\n"
+        self.bookings_table.set_data(
+            [
+                (g.code, g.name, g.room, g.check_in, g.check_out, g.status, g.total)
+                for g in guests
+            ]
         )
-        self.bookings_text.insert("end", header)
-        self.bookings_text.insert("end", "-" * 86 + "\n")
-        for g in guests:
-            line = (
-                f"{g.code:<8}{g.name[:16]:<18}{g.room:<8}"
-                f"{str(g.check_in):<12}{str(g.check_out):<12}"
-                f"{g.status:<16}{g.total:<8}\n"
-            )
-            self.bookings_text.insert("end", line)
+        if not guests:
+            self.status.show_info("No active bookings.")
