@@ -21,7 +21,7 @@ def get_db_config() -> DatabaseConfig:
     return DatabaseConfig(
         host=os.getenv("DB_HOST", "localhost"),
         user=os.getenv("DB_USER", "root"),
-        password=os.getenv("DB_PASSWORD", "Soorya"),
+        password=os.environ["DB_PASSWORD"],
         database=os.getenv("DB_NAME", "hotel"),
         port=int(os.getenv("DB_PORT", "3306")),
     )

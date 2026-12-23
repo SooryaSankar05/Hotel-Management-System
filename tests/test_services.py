@@ -10,7 +10,14 @@ from services.checkout_service import CheckoutService
 from services.food_service import FoodService
 from services.guest_service import GuestService
 from services.room_service import RoomService
+from utils.config import get_db_config
 from utils.date_utils import calculate_stay_days
+
+
+def setUpModule():
+    # These tests delete bookings, so never run them on the real database.
+    if not get_db_config().database.endswith("_test"):
+        raise RuntimeError("Set DB_NAME to a database ending in _test to run tests.")
 
 
 class TestDateUtils(unittest.TestCase):
@@ -107,6 +114,11 @@ class TestGuestWorkflow(unittest.TestCase):
     def test_05_check_in(self):
         guest = self.checkin_service.check_in(self.test_code)
         self.assertEqual(guest.status, "Checked In")
+
+    def test_05b_cancel_rejected_after_check_in(self):
+        with self.assertRaises(ValueError):
+            self.guest_service.cancel_booking(self.test_code)
+        self.assertIsNotNone(self.guest_service.get_guest(self.test_code))
 
     def test_06_food_service(self):
         food_service = FoodService()

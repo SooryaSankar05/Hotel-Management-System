@@ -155,9 +155,11 @@ class BookingFrame(ctk.CTkFrame):
                 check_in=check_in,
                 check_out=check_out,
             )
+            # search_rooms() sets its own status and pre-fills the next vacant room
+            self.search_rooms()
+            self.entries["room_no"].delete(0, "end")
             self.status.show_info(
                 f"Booking confirmed! Code: {guest.code} | Total: {guest.total}"
             )
-            self.search_rooms()
         except Exception as exc:
             self.status.show_error(str(exc))

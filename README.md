@@ -132,10 +132,11 @@ DB_PORT=3306
 
 ## Database Setup
 
-Create the database schema:
+Create the database and its schema:
 
 ```bash
-mysql -u root -p < database/schema.sql
+mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS hotel"
+mysql -u root -p hotel < database/schema.sql
 ```
 
 If upgrading an older database:
@@ -152,8 +153,28 @@ python main.py
 
 ## Running Tests
 
+The tests delete bookings, so they only run on a database whose name ends in `_test`.
+Create it once:
+
 ```bash
+mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS hotel_test"
+mysql -u root -p hotel_test < database/schema.sql
+```
+
+Set `DB_NAME` for the current terminal only. It overrides `.env`, so leave `.env` unchanged.
+Close the terminal when you are done, so the app does not start on the test database.
+
+Windows (PowerShell):
+
+```powershell
+$env:DB_NAME="hotel_test"
 python -m unittest tests.test_services -v
+```
+
+Linux/macOS:
+
+```bash
+DB_NAME=hotel_test python -m unittest tests.test_services -v
 ```
 
 ## Security Improvements

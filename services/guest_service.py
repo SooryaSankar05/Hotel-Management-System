@@ -182,6 +182,8 @@ class GuestService:
         guest = self.get_guest(code)
         if not guest:
             raise ValueError("Invalid booking code.")
+        if guest.status == STATUS_CHECKED_IN:
+            raise ValueError("Guest has already checked in. Use check-out instead.")
 
         charge = round(guest.total * 0.1, 2)
         with self.db.transaction() as cursor:

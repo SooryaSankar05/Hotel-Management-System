@@ -1,8 +1,5 @@
 -- Hotel Management System Schema
--- Run: mysql -u root -p < database/schema.sql
-
-CREATE DATABASE IF NOT EXISTS hotel;
-USE hotel;
+-- Run: mysql -u root -p hotel < database/schema.sql
 
 CREATE TABLE IF NOT EXISTS room (
     Roomno VARCHAR(30) PRIMARY KEY,
