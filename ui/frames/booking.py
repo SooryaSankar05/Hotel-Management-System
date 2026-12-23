@@ -31,6 +31,7 @@ class BookingFrame(ctk.CTkFrame):
             values=[label for _, label in self.service.get_room_types()],
             command=self._on_room_type_change,
             width=200,
+            state="readonly",
         )
         self.room_type.pack(side="left", padx=10)
         if self.room_type.cget("values"):
@@ -39,7 +40,9 @@ class BookingFrame(ctk.CTkFrame):
         row2 = ctk.CTkFrame(form, fg_color="transparent")
         row2.pack(fill="x", padx=15, pady=5)
         ctk.CTkLabel(row2, text="Option:", font=FONT_BODY).pack(side="left")
-        self.room_option = ctk.CTkComboBox(row2, values=[], width=280)
+        self.room_option = ctk.CTkComboBox(
+            row2, values=[], width=280, state="readonly"
+        )
         self.room_option.pack(side="left", padx=10)
 
         self.entries = {}

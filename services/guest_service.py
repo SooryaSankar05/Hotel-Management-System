@@ -124,6 +124,8 @@ class GuestService:
         check_out: date,
     ) -> Guest:
         days = calculate_stay_days(check_in, check_out)
+        if check_in < date.today():
+            raise ValueError("Check-in date cannot be in the past.")
         with self.db.transaction() as cursor:
             room = self._lock_free_room(cursor, room_no, check_in, check_out)
             guest = Guest(
@@ -163,6 +165,9 @@ class GuestService:
         days = calculate_stay_days(check_in, check_out)
         with self.db.transaction() as cursor:
             guest = self.lock_open_booking(cursor, code)
+            # An unchanged past date is fine: a staying guest can extend.
+            if check_in != guest.check_in and check_in < date.today():
+                raise ValueError("Check-in date cannot be in the past.")
             room = self._lock_free_room(
                 cursor, guest.room, check_in, check_out, ignore_code=code
             )

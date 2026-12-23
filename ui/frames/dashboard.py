@@ -5,6 +5,7 @@ import customtkinter as ctk
 from services.guest_service import GuestService
 from services.room_service import RoomService
 from ui.theme import COLORS, FONT_BODY, FONT_HEADING, FONT_TITLE
+from ui.widgets import StatusMessage
 
 
 class DashboardFrame(ctk.CTkFrame):
@@ -19,6 +20,9 @@ class DashboardFrame(ctk.CTkFrame):
 
         self.cards_frame = ctk.CTkFrame(self, fg_color="transparent")
         self.cards_frame.pack(fill="x", padx=20, pady=10)
+
+        self.status = StatusMessage(self)
+        self.status.pack(pady=5)
 
         self.guests_table_frame = ctk.CTkFrame(self, fg_color=COLORS["card"])
         self.guests_table_frame.pack(fill="both", expand=True, padx=20, pady=20)
@@ -61,11 +65,18 @@ class DashboardFrame(ctk.CTkFrame):
         ).pack(padx=20, pady=(0, 15))
 
     def refresh(self) -> None:
+        try:
+            room_stats = self.room_service.count_by_status()
+            guest_stats = self.guest_service.count_by_status()
+            guests = self.guest_service.get_active_guests()
+        except Exception as exc:
+            self.status.show_error(f"Could not refresh: {exc}")
+            return
+        self.status.clear()
+
         for widget in self.cards_frame.winfo_children():
             widget.destroy()
 
-        room_stats = self.room_service.count_by_status()
-        guest_stats = self.guest_service.count_by_status()
         vacant = room_stats.get("Vacant", 0)
         occupied = room_stats.get("Occupied", 0)
         checked_in = guest_stats.get("Checked In", 0)
@@ -77,7 +88,6 @@ class DashboardFrame(ctk.CTkFrame):
         self._create_stat_card("Pending Check-in", str(pending), 3)
 
         self.bookings_text.delete("1.0", "end")
-        guests = self.guest_service.get_active_guests()
         if not guests:
             self.bookings_text.insert("end", "No active bookings.\n")
             return
