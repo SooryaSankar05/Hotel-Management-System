@@ -4,6 +4,15 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- Booking code stays on screen after confirming, and the next vacant room is no longer pre-filled
+- Checked-in guests can no longer be cancelled for the 10% charge
+- Tests refuse to run unless `DB_NAME` ends in `_test`
+
+### Changed
+- `DB_PASSWORD` is now required; there is no default
+- `schema.sql` no longer creates or selects a database; pass the name to `mysql`
+
 ### Removed
 - The `legacy/` console scripts, which 2.0.0 replaced and which contained hard-coded database logins
 
