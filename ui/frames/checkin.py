@@ -2,7 +2,7 @@
 
 import customtkinter as ctk
 
-from services.checkin_service import CheckinService
+from services.guest_service import GuestService
 from ui.theme import COLORS, FONT_BODY, FONT_TITLE
 from ui.widgets import StatusMessage
 from utils.validators import validate_booking_code
@@ -11,7 +11,7 @@ from utils.validators import validate_booking_code
 class CheckinFrame(ctk.CTkFrame):
     def __init__(self, master, **kwargs):
         super().__init__(master, fg_color="transparent", **kwargs)
-        self.service = CheckinService()
+        self.service = GuestService()
 
         ctk.CTkLabel(
             self, text="Guest Check-In", font=FONT_TITLE, text_color=COLORS["text"]

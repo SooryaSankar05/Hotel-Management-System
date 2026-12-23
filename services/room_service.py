@@ -63,13 +63,6 @@ class RoomService:
         finally:
             cursor.close()
 
-    def set_room_status(self, room_no: str, status: str) -> None:
-        with self.db.transaction() as cursor:
-            cursor.execute(
-                "UPDATE room SET Status = %s WHERE Roomno = %s",
-                (status, room_no),
-            )
-
     def count_by_status(self) -> dict:
         cursor = self.db.cursor()
         try:

@@ -14,7 +14,6 @@ class BookingFrame(ctk.CTkFrame):
     def __init__(self, master, **kwargs):
         super().__init__(master, fg_color="transparent", **kwargs)
         self.service = BookingService()
-        self.selected_room = ctk.StringVar(value="")
 
         ctk.CTkLabel(
             self, text="New Booking", font=FONT_TITLE, text_color=COLORS["text"]

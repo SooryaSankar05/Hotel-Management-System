@@ -37,7 +37,7 @@ class TestScreens(unittest.TestCase):
         self.assertIn("db down", dashboard.status.cget("text"))
         self.assertEqual(len(dashboard.cards_frame.winfo_children()), 4)
         dashboard.refresh()
-        self.assertEqual(dashboard.status.cget("text"), "")
+        self.assertEqual(dashboard.status.cget("text"), "No active bookings.")
 
     def test_book_order_food_and_check_out(self):
         app = self.app
@@ -52,6 +52,15 @@ class TestScreens(unittest.TestCase):
         self.assertEqual(booking.entries["room_no"].get(), "")
         code = booking.service.guest_service.get_active_guests()[0].code
         self.assertIn(str(code), booking.status.cget("text"))
+
+        dashboard = app.frames["dashboard"]
+        dashboard.refresh()
+        rows = dashboard.bookings_table.tree.get_children()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(
+            dashboard.bookings_table.tree.item(rows[0], "values")[:3],
+            (str(code), "Test Guest", "D201"),
+        )
 
         checkin = app.frames["checkin"]
         fill(checkin.code_entry, code)
@@ -79,9 +88,7 @@ class TestScreens(unittest.TestCase):
         self.assertIn("Charged: 82", checkout.status.cget("text"))
 
         app.show_frame("dashboard")
-        self.assertIn(
-            "No active bookings", app.frames["dashboard"].bookings_text.get("1.0", "end")
-        )
+        self.assertEqual(dashboard.bookings_table.tree.get_children(), ())
         for name in ("search", "update", "cancel"):
             frame = app.frames[name]
             fill(frame.code_entry, code)
