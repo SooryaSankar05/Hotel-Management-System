@@ -13,7 +13,7 @@ A desktop-based Hotel Management System developed using Python, MySQL, and Custo
 
 ### Room Management
 
-- View room availability
+- View room availability for chosen dates
 - Filter rooms by type and category
 - Real-time occupancy tracking
 - Room status management
@@ -29,7 +29,7 @@ A desktop-based Hotel Management System developed using Python, MySQL, and Custo
 
 - Food menu management
 - Time-based menu availability
-- Order placement system
+- Orders saved and added to the check-out bill
 
 ### Dashboard
 
@@ -71,7 +71,8 @@ Hotel-Management-System/
 ├── database/
 │   ├── connection.py
 │   ├── schema.sql
-│   └── migrate_statuses.py
+│   ├── migrate_statuses.py
+│   └── upgrade_history.sql
 │
 ├── models/
 ├── services/
@@ -139,11 +140,16 @@ mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS hotel"
 mysql -u root -p hotel < database/schema.sql
 ```
 
-If upgrading an older database:
+If upgrading an older database, close the app on every PC and back up first:
 
 ```bash
+mysqldump -u root -p hotel > hotel_backup.sql
 python database/migrate_statuses.py
+mysql -u root -p hotel < database/upgrade_history.sql
 ```
+
+In Windows PowerShell, `<` does not work, so run these commands in Command Prompt.
+Then update the app on every PC before opening it again. Older versions delete bookings at check-out.
 
 ## Running the Application
 
@@ -168,13 +174,13 @@ Windows (PowerShell):
 
 ```powershell
 $env:DB_NAME="hotel_test"
-python -m unittest tests.test_services -v
+python -m unittest -v
 ```
 
 Linux/macOS:
 
 ```bash
-DB_NAME=hotel_test python -m unittest tests.test_services -v
+DB_NAME=hotel_test python -m unittest -v
 ```
 
 ## Security Improvements

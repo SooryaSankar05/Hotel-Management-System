@@ -57,6 +57,7 @@ class CheckoutFrame(ctk.CTkFrame):
             if not guest:
                 raise ValueError("Invalid booking code.")
             self._current_code = code
+            food = self.service.get_food_total(code)
             self.details.delete("1.0", "end")
             self.details.insert(
                 "end",
@@ -65,7 +66,9 @@ class CheckoutFrame(ctk.CTkFrame):
                 f"Check-in: {guest.check_in}\n"
                 f"Check-out: {guest.check_out}\n"
                 f"Status: {guest.status}\n"
-                f"Total: {guest.total}\n",
+                f"Room total: {guest.total}\n"
+                f"Room service: {food}\n"
+                f"Total due: {round(guest.total + food, 2)}\n",
             )
             self.status.show_info("Booking loaded.")
         except Exception as exc:
@@ -77,16 +80,17 @@ class CheckoutFrame(ctk.CTkFrame):
             guest = self.service.get_guest_for_checkout(code)
             if not guest:
                 raise ValueError("Invalid booking code.")
+            due = round(guest.total + self.service.get_food_total(code), 2)
 
             if not messagebox.askyesno(
                 "Confirm Check-Out",
-                f"Process check-out for {guest.name}?\nTotal: {guest.total}",
+                f"Process check-out for {guest.name}?\nTotal due: {due}",
             ):
                 return
 
-            self.service.check_out(code)
+            charge = self.service.check_out(code)
             self.details.delete("1.0", "end")
             self._current_code = None
-            self.status.show_info("Check-out complete. Payment recorded. Room freed.")
+            self.status.show_info(f"Check-out complete. Charged: {charge}. Room freed.")
         except Exception as exc:
             self.status.show_error(str(exc))

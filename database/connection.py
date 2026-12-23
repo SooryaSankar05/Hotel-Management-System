@@ -27,16 +27,12 @@ class DatabaseManager:
                 password=self._config.password,
                 database=self._config.database,
                 port=self._config.port,
-                autocommit=False,
+                autocommit=True,
             )
         return self._connection
 
     def cursor(self) -> MySQLCursor:
         return self.connect().cursor(dictionary=False)
-
-    def commit(self) -> None:
-        if self._connection and self._connection.is_connected():
-            self._connection.commit()
 
     def rollback(self) -> None:
         if self._connection and self._connection.is_connected():
@@ -49,10 +45,12 @@ class DatabaseManager:
 
     @contextmanager
     def transaction(self) -> Generator[MySQLCursor, None, None]:
-        cursor = self.cursor()
+        connection = self.connect()
+        cursor = connection.cursor()
         try:
+            connection.start_transaction()
             yield cursor
-            self.commit()
+            connection.commit()
         except Exception:
             self.rollback()
             raise

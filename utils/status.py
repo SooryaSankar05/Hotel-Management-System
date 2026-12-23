@@ -2,6 +2,8 @@
 
 STATUS_NOT_CHECKED_IN = "Not Checked In"
 STATUS_CHECKED_IN = "Checked In"
+STATUS_CHECKED_OUT = "Checked Out"
+STATUS_CANCELLED = "Cancelled"
 
 _LEGACY_MAP = {
     "not checked in": STATUS_NOT_CHECKED_IN,

@@ -6,6 +6,7 @@ from typing import Dict, List, Tuple
 from models import Guest, Room
 from services.guest_service import GuestService
 from services.room_service import RoomService
+from utils.date_utils import calculate_stay_days
 
 ROOM_CATALOG: Dict[int, Tuple[str, Dict[int, str]]] = {
     1: (
@@ -44,13 +45,18 @@ class BookingService:
             raise ValueError("Invalid room type.")
         return list(ROOM_CATALOG[room_type_id][1].items())
 
-    def find_vacant_rooms(self, room_type_id: int, option_id: int) -> List[Room]:
+    def find_vacant_rooms(
+        self, room_type_id: int, option_id: int, check_in: date, check_out: date
+    ) -> List[Room]:
         if room_type_id not in ROOM_CATALOG:
             raise ValueError("Invalid room type.")
         room_type, options = ROOM_CATALOG[room_type_id]
         if option_id not in options:
             raise ValueError("Invalid room option.")
-        return self.room_service.get_vacant_rooms(room_type, options[option_id])
+        calculate_stay_days(check_in, check_out)
+        return self.room_service.get_vacant_rooms(
+            room_type, options[option_id], check_in, check_out
+        )
 
     def create_booking(
         self,

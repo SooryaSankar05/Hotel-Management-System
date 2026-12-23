@@ -5,7 +5,8 @@ from tkinter import messagebox
 
 from services.guest_service import GuestService
 from ui.theme import COLORS, FONT_BODY, FONT_TITLE
-from ui.widgets import DataTable, StatusMessage
+from ui.widgets import GUEST_COLUMNS, DataTable, StatusMessage
+from utils.status import STATUS_NOT_CHECKED_IN
 from utils.validators import validate_booking_code
 
 
@@ -38,17 +39,7 @@ class CancelFrame(ctk.CTkFrame):
 
         self.table = DataTable(
             self,
-            columns=[
-                "Code",
-                "Name",
-                "Reg Date",
-                "Room",
-                "Check-In",
-                "Check-Out",
-                "Status",
-                "Days",
-                "Total",
-            ],
+            columns=GUEST_COLUMNS,
         )
         self.table.pack(fill="both", expand=True, padx=20, pady=10)
 
@@ -66,25 +57,11 @@ class CancelFrame(ctk.CTkFrame):
             if not guest:
                 raise ValueError("Invalid booking code.")
             self.current_guest = guest
-            self.table.set_data(
-                [
-                    (
-                        guest.code,
-                        guest.name,
-                        guest.reg_date,
-                        guest.room,
-                        guest.check_in,
-                        guest.check_out,
-                        guest.status,
-                        guest.days,
-                        guest.total,
-                    )
-                ]
-            )
-            charge = round(guest.total * 0.1, 2)
-            self.charge_label.configure(
-                text=f"Cancellation charge (10%): {charge}"
-            )
+            self.table.set_data([guest.as_tuple()])
+            text = ""
+            if guest.status == STATUS_NOT_CHECKED_IN:
+                text = f"Cancellation charge (10%): {guest.cancellation_charge}"
+            self.charge_label.configure(text=text)
             self.status.show_info("Booking loaded.")
         except Exception as exc:
             self.status.show_error(str(exc))
@@ -93,17 +70,17 @@ class CancelFrame(ctk.CTkFrame):
         try:
             if not self.current_guest:
                 raise ValueError("Load a booking first.")
-            charge = round(self.current_guest.total * 0.1, 2)
+            charge = self.current_guest.cancellation_charge
             if not messagebox.askyesno(
                 "Confirm Cancellation",
                 f"Cancel booking for {self.current_guest.name}?\n"
                 f"Cancellation charge: {charge}",
             ):
                 return
-            self.service.cancel_booking(self.current_guest.code)
+            charge = self.service.cancel_booking(self.current_guest.code)
             self.current_guest = None
             self.table.set_data([])
             self.charge_label.configure(text="")
-            self.status.show_info("Booking cancelled. Room is now vacant.")
+            self.status.show_info(f"Booking cancelled. Charge: {charge}")
         except Exception as exc:
             self.status.show_error(str(exc))

@@ -42,6 +42,10 @@ class BookingFrame(ctk.CTkFrame):
         self.room_option = ctk.CTkComboBox(row2, values=[], width=280)
         self.room_option.pack(side="left", padx=10)
 
+        self.entries = {}
+        self._add_entry(form, "Check-in (YYYY-MM-DD)", "check_in")
+        self._add_entry(form, "Check-out (YYYY-MM-DD)", "check_out")
+
         ctk.CTkButton(
             form,
             text="Search Vacant Rooms",
@@ -67,19 +71,9 @@ class BookingFrame(ctk.CTkFrame):
             ("Guest Name", "name"),
             ("Registration Date (YYYY-MM-DD)", "reg_date"),
             ("Room Number", "room_no"),
-            ("Check-in (YYYY-MM-DD)", "check_in"),
-            ("Check-out (YYYY-MM-DD)", "check_out"),
         ]
-        self.entries = {}
         for label, key in fields:
-            row = ctk.CTkFrame(guest_form, fg_color="transparent")
-            row.pack(fill="x", padx=15, pady=5)
-            ctk.CTkLabel(row, text=label, font=FONT_BODY, width=220, anchor="w").pack(
-                side="left"
-            )
-            entry = ctk.CTkEntry(row, width=250)
-            entry.pack(side="left", padx=10)
-            self.entries[key] = entry
+            self._add_entry(guest_form, label, key)
 
         self.entries["reg_date"].insert(0, str(date.today()))
 
@@ -94,6 +88,22 @@ class BookingFrame(ctk.CTkFrame):
         self.status = StatusMessage(self)
         self.status.pack(pady=5)
         self._on_room_type_change(self.room_type.get())
+
+    def _add_entry(self, parent, label: str, key: str) -> None:
+        row = ctk.CTkFrame(parent, fg_color="transparent")
+        row.pack(fill="x", padx=15, pady=5)
+        ctk.CTkLabel(row, text=label, font=FONT_BODY, width=220, anchor="w").pack(
+            side="left"
+        )
+        entry = ctk.CTkEntry(row, width=250)
+        entry.pack(side="left", padx=10)
+        self.entries[key] = entry
+
+    def _read_dates(self) -> tuple:
+        return (
+            validate_date_string(self.entries["check_in"].get(), "Check-in date"),
+            validate_date_string(self.entries["check_out"].get(), "Check-out date"),
+        )
 
     def _get_room_type_id(self) -> int:
         label = self.room_type.get()
@@ -119,7 +129,7 @@ class BookingFrame(ctk.CTkFrame):
     def search_rooms(self) -> None:
         try:
             rooms = self.service.find_vacant_rooms(
-                self._get_room_type_id(), self._get_option_id()
+                self._get_room_type_id(), self._get_option_id(), *self._read_dates()
             )
             rows = [(r.room_no, r.room_type, r.options, r.price) for r in rooms]
             self.rooms_table.set_data(rows)
@@ -128,7 +138,7 @@ class BookingFrame(ctk.CTkFrame):
                 self.entries["room_no"].insert(0, rows[0][0])
                 self.status.show_info(f"Found {len(rows)} vacant room(s).")
             else:
-                self.status.show_error("No vacant rooms for this selection.")
+                self.status.show_error("No vacant rooms for these dates.")
         except Exception as exc:
             self.status.show_error(str(exc))
 
@@ -139,12 +149,7 @@ class BookingFrame(ctk.CTkFrame):
                 self.entries["reg_date"].get(), "Registration date"
             )
             room_no = self.entries["room_no"].get().strip()
-            check_in = validate_date_string(
-                self.entries["check_in"].get(), "Check-in date"
-            )
-            check_out = validate_date_string(
-                self.entries["check_out"].get(), "Check-out date"
-            )
+            check_in, check_out = self._read_dates()
             if not room_no:
                 raise ValueError("Room number is required.")
 

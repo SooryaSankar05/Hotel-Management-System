@@ -4,12 +4,26 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+Existing databases need `database/upgrade_history.sql`. See the README.
+
+### Added
+- Room service orders are saved and added to the check-out bill
+- Closed bookings are kept, with the amount charged and the closing time
+- GitHub Actions runs the tests against MySQL, including one stay through the real screens
+
 ### Fixed
+- A future booking no longer blocks the room from today
+- Two PCs can no longer book the same room for the same dates
+- A second PC no longer shows old data
+- Check-in is refused once the booking has ended, or while the last guest is still in the room
 - Booking code stays on screen after confirming, and the next vacant room is no longer pre-filled
 - Checked-in guests can no longer be cancelled for the 10% charge
 - Tests refuse to run unless `DB_NAME` ends in `_test`
 
 ### Changed
+- Enter dates before searching for rooms
+- Room service is only for checked-in guests
+- New booking codes have 6 digits; existing codes still work
 - `DB_PASSWORD` is now required; there is no default
 - `schema.sql` no longer creates or selects a database; pass the name to `mysql`
 

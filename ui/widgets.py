@@ -5,6 +5,20 @@ from tkinter import ttk
 
 from ui.theme import COLORS, FONT_BODY, FONT_HEADING
 
+# Same order as Guest.as_tuple()
+GUEST_COLUMNS = [
+    "Code",
+    "Name",
+    "Reg Date",
+    "Room",
+    "Check-In",
+    "Check-Out",
+    "Status",
+    "Days",
+    "Total",
+    "Charged",
+]
+
 
 class DataTable(ctk.CTkFrame):
     """Scrollable table built on ttk.Treeview."""
@@ -52,7 +66,8 @@ class DataTable(ctk.CTkFrame):
     def set_data(self, rows):
         self.tree.delete(*self.tree.get_children())
         for row in rows:
-            self.tree.insert("", "end", values=row)
+            values = ["" if value is None else value for value in row]
+            self.tree.insert("", "end", values=values)
 
     def get_selected(self):
         selected = self.tree.selection()

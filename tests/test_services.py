@@ -1,157 +1,217 @@
 """Integration tests for hotel management services."""
 
+import threading
 import unittest
 from datetime import date, timedelta
 
-from database.connection import get_db
+from database.connection import DatabaseManager, get_db
 from services.booking_service import BookingService
-from services.checkin_service import CheckinService
-from services.checkout_service import CheckoutService
 from services.food_service import FoodService
 from services.guest_service import GuestService
 from services.room_service import RoomService
-from utils.config import get_db_config
+from tests import reset_test_database
 from utils.date_utils import calculate_stay_days
 
+ROOM = "D201"  # Double Room, Single Bath, 80 per night
+TODAY = date.today()
 
-def setUpModule():
-    # These tests delete bookings, so never run them on the real database.
-    if not get_db_config().database.endswith("_test"):
-        raise RuntimeError("Set DB_NAME to a database ending in _test to run tests.")
+
+def day(offset: int) -> date:
+    return TODAY + timedelta(days=offset)
 
 
 class TestDateUtils(unittest.TestCase):
     def test_calculate_stay_days(self):
-        check_in = date(2026, 6, 10)
-        check_out = date(2026, 6, 15)
-        self.assertEqual(calculate_stay_days(check_in, check_out), 5)
+        self.assertEqual(calculate_stay_days(date(2026, 6, 10), date(2026, 6, 15)), 5)
 
     def test_invalid_stay_days(self):
         with self.assertRaises(ValueError):
             calculate_stay_days(date(2026, 6, 15), date(2026, 6, 10))
 
 
-class TestRoomService(unittest.TestCase):
+class DatabaseTestCase(unittest.TestCase):
     def setUp(self):
-        self.service = RoomService()
+        reset_test_database()
+        self.addCleanup(get_db().close)
+        self.guests = GuestService()
+        self.rooms = RoomService()
 
-    def test_get_all_rooms(self):
-        rooms = self.service.get_all_rooms()
-        self.assertGreater(len(rooms), 0)
+    def book(self, start: int, end: int, room: str = ROOM):
+        return self.guests.create_booking("Test Guest", TODAY, room, day(start), day(end))
 
-    def test_count_by_status(self):
-        counts = self.service.count_by_status()
-        self.assertIn("Vacant", counts)
+    def room_status(self) -> str:
+        return self.rooms.get_room(ROOM).status
 
 
-class TestGuestWorkflow(unittest.TestCase):
-    """End-to-end booking lifecycle test using a temporary room."""
+class TestBookingDates(DatabaseTestCase):
+    def test_future_booking_leaves_room_free_today(self):
+        guest = self.book(30, 33)
+        self.assertEqual((guest.days, guest.total), (3, 240))
+        self.assertEqual(self.room_status(), "Vacant")
+        self.book(0, 2)
 
-    @classmethod
-    def setUpClass(cls):
-        cls.db = get_db()
-        cls.guest_service = GuestService()
-        cls.booking_service = BookingService()
-        cls.checkin_service = CheckinService()
-        cls.checkout_service = CheckoutService()
-        cls.test_room = "D201"
-        cls.test_code = None
+    def test_overlapping_dates_are_rejected(self):
+        self.book(10, 15)
+        for start, end in [(10, 15), (9, 11), (14, 16), (11, 12), (9, 16)]:
+            with self.subTest(start=start, end=end), self.assertRaises(ValueError):
+                self.book(start, end)
 
-        cursor = cls.db.cursor()
-        cursor.execute(
-            "UPDATE room SET Status = 'Vacant' WHERE Roomno = %s", (cls.test_room,)
-        )
-        cursor.execute("DELETE FROM guest WHERE Room = %s", (cls.test_room,))
-        cls.db.commit()
-        cursor.close()
+    def test_same_day_turnover_is_allowed(self):
+        self.book(10, 15)
+        self.book(15, 17)
+        self.book(8, 10)
 
-    @classmethod
-    def tearDownClass(cls):
-        cursor = cls.db.cursor()
-        if cls.test_code:
-            cursor.execute("DELETE FROM guest WHERE code = %s", (cls.test_code,))
-        cursor.execute(
-            "UPDATE room SET Status = 'Vacant' WHERE Roomno = %s", (cls.test_room,)
-        )
-        cls.db.commit()
-        cursor.close()
-        cls.db.close()
+    def test_search_hides_only_rooms_booked_for_those_dates(self):
+        self.book(10, 15)
+        search = BookingService().find_vacant_rooms
 
-    def test_01_create_booking(self):
-        check_in = date.today()
-        check_out = check_in + timedelta(days=3)
-        guest = self.booking_service.create_booking(
-            name="Test Guest",
-            reg_date=date.today(),
-            room_no=self.test_room,
-            check_in=check_in,
-            check_out=check_out,
-        )
-        TestGuestWorkflow.test_code = guest.code
-        self.assertEqual(guest.days, 3)
-        self.assertEqual(guest.status, "Not Checked In")
+        def found(start, end):
+            return ROOM in [r.room_no for r in search(1, 1, day(start), day(end))]
 
-        room = RoomService().get_room(self.test_room)
-        self.assertEqual(room.status, "Occupied")
+        self.assertFalse(found(14, 16))
+        self.assertTrue(found(15, 16))
 
-    def test_02_search_booking(self):
-        guest = self.guest_service.get_guest(self.test_code)
-        self.assertIsNotNone(guest)
-        self.assertEqual(guest.name, "Test Guest")
-
-    def test_03_update_name(self):
-        guest = self.guest_service.update_name(self.test_code, "Updated Guest")
-        self.assertEqual(guest.name, "Updated Guest")
-
-    def test_04_update_dates(self):
-        check_in = date.today()
-        check_out = check_in + timedelta(days=5)
-        guest = self.guest_service.update_dates(
-            self.test_code, check_in, check_out
-        )
-        self.assertEqual(guest.days, 5)
-
-    def test_05_check_in(self):
-        guest = self.checkin_service.check_in(self.test_code)
-        self.assertEqual(guest.status, "Checked In")
-
-    def test_05b_cancel_rejected_after_check_in(self):
+    def test_unknown_room_is_rejected(self):
         with self.assertRaises(ValueError):
-            self.guest_service.cancel_booking(self.test_code)
-        self.assertIsNotNone(self.guest_service.get_guest(self.test_code))
+            self.book(1, 2, room="NOPE")
 
-    def test_06_food_service(self):
-        food_service = FoodService()
-        food_service.validate_booking_code(self.test_code)
-        menu = food_service.get_menu(2)
-        self.assertGreater(len(menu), 0)
-        total = food_service.calculate_order_total(
-            menu, [(menu[0].item, 2)]
-        )
-        self.assertGreater(total, 0)
+    def test_changing_dates_checks_other_bookings_but_not_itself(self):
+        guest = self.book(10, 15)
+        self.book(20, 25)
+        updated = self.guests.update_dates(guest.code, day(12), day(20))
+        self.assertEqual((updated.days, updated.total), (8, 640))
+        with self.assertRaises(ValueError):
+            self.guests.update_dates(guest.code, day(12), day(21))
 
-    def test_07_check_out(self):
-        self.checkout_service.check_out(self.test_code)
-        guest = self.guest_service.get_guest(self.test_code)
-        self.assertIsNone(guest)
-        room = RoomService().get_room(self.test_room)
-        self.assertEqual(room.status, "Vacant")
-        TestGuestWorkflow.test_code = None
 
-    def test_08_cancel_booking(self):
-        check_in = date.today() + timedelta(days=10)
-        check_out = check_in + timedelta(days=2)
-        guest = self.booking_service.create_booking(
-            name="Cancel Test",
-            reg_date=date.today(),
-            room_no=self.test_room,
-            check_in=check_in,
-            check_out=check_out,
-        )
-        charge = self.guest_service.cancel_booking(guest.code)
-        self.assertEqual(charge, round(guest.total * 0.1, 2))
-        room = RoomService().get_room(self.test_room)
-        self.assertEqual(room.status, "Vacant")
+class TestTwoPCs(DatabaseTestCase):
+    def test_reads_see_changes_from_another_pc(self):
+        self.assertEqual(self.room_status(), "Vacant")
+        other_pc = DatabaseManager()
+        self.addCleanup(other_pc.close)
+        with other_pc.transaction() as cursor:
+            cursor.execute("UPDATE room SET Status = 'Occupied' WHERE Roomno = %s", (ROOM,))
+        self.assertEqual(self.room_status(), "Occupied")
+
+    def test_only_one_pc_can_book_the_room(self):
+        barrier = threading.Barrier(2, timeout=30)
+        results = []
+
+        def book_from_new_pc():
+            service = GuestService()
+            service.db = DatabaseManager()
+            try:
+                service.db.connect()
+                barrier.wait()
+                service.create_booking("Test Guest", TODAY, ROOM, day(1), day(3))
+                results.append("booked")
+            except ValueError:
+                results.append("rejected")
+            finally:
+                service.db.close()
+
+        threads = [threading.Thread(target=book_from_new_pc) for _ in range(2)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        self.assertEqual(sorted(results), ["booked", "rejected"])
+
+
+class TestStay(DatabaseTestCase):
+    def test_checkout_keeps_the_booking_and_the_charge(self):
+        code = self.book(0, 3).code
+        self.guests.check_in(code)
+        self.assertEqual(self.room_status(), "Occupied")
+
+        self.assertEqual(self.guests.check_out(code), 240)
+        guest = self.guests.get_guest(code)
+        self.assertEqual((guest.status, guest.charge), ("Checked Out", 240))
+        self.assertEqual(self.room_status(), "Vacant")
+        self.assertEqual(self.guests.get_active_guests(), [])
+        self.assertEqual(len(self.guests.get_all_guests()), 1)
+        self.book(0, 3)
+
+    def test_cancel_keeps_the_booking_and_frees_the_dates(self):
+        code = self.book(10, 12).code
+        self.assertEqual(self.guests.cancel_booking(code), 16)
+        guest = self.guests.get_guest(code)
+        self.assertEqual((guest.status, guest.charge), ("Cancelled", 16))
+        self.book(10, 12)
+
+    def test_closed_booking_cannot_be_changed(self):
+        code = self.book(0, 2).code
+        self.guests.cancel_booking(code)
+        for action in (
+            lambda: self.guests.check_in(code),
+            lambda: self.guests.check_out(code),
+            lambda: self.guests.cancel_booking(code),
+            lambda: self.guests.update_name(code, "New Name"),
+            lambda: self.guests.update_dates(code, day(1), day(2)),
+        ):
+            with self.assertRaisesRegex(ValueError, "closed"):
+                action()
+
+    def test_check_in_rules(self):
+        early = self.book(5, 6).code
+        ended = self.book(-3, 0).code
+        for code in (early, ended):
+            with self.assertRaises(ValueError):
+                self.guests.check_in(code)
+
+    def test_check_in_waits_for_the_last_guest_to_leave(self):
+        staying = self.book(-2, 0)
+        with get_db().transaction() as cursor:
+            cursor.execute(
+                "UPDATE guest SET Status = 'Checked In' WHERE code = %s", (staying.code,)
+            )
+            cursor.execute("UPDATE room SET Status = 'Occupied' WHERE Roomno = %s", (ROOM,))
+        arriving = self.book(0, 2).code
+        with self.assertRaisesRegex(ValueError, "still occupied"):
+            self.guests.check_in(arriving)
+        self.assertEqual(self.guests.get_guest(arriving).status, "Not Checked In")
+        self.guests.check_out(staying.code)
+        self.guests.check_in(arriving)
+
+    def test_checked_in_guest_cannot_cancel_and_others_cannot_check_out(self):
+        code = self.book(0, 2).code
+        with self.assertRaises(ValueError):
+            self.guests.check_out(code)
+        self.guests.check_in(code)
+        with self.assertRaises(ValueError):
+            self.guests.cancel_booking(code)
+
+    def test_update_name(self):
+        code = self.book(1, 2).code
+        self.assertEqual(self.guests.update_name(code, "New Name").name, "New Name")
+
+
+class TestFood(DatabaseTestCase):
+    def setUp(self):
+        super().setUp()
+        self.food = FoodService()
+        self.noodles = self.food.get_menu(2)[0]
+        self.soup = self.food.get_menu(3)[0]
+
+    def test_orders_from_several_menus_are_added_to_the_bill(self):
+        code = self.book(0, 1).code
+        self.guests.check_in(code)
+        first = self.food.place_order(code, [(self.noodles, 2), (self.soup, 1)])
+        second = self.food.place_order(code, [(self.soup, 3)])
+        expected = round(self.noodles.price * 2 + self.soup.price * 4, 2)
+        self.assertAlmostEqual(first + second, expected)
+        self.assertAlmostEqual(self.guests.check_out(code), 80 + expected)
+        self.assertAlmostEqual(self.guests.get_guest(code).charge, 80 + expected)
+
+    def test_bad_orders_are_not_saved(self):
+        code = self.book(0, 1).code
+        with self.assertRaises(ValueError):  # not checked in
+            self.food.place_order(code, [(self.soup, 1)])
+        self.guests.check_in(code)
+        for order in ([], [(self.soup, 1), (self.soup, 0)]):
+            with self.assertRaises(ValueError):
+                self.food.place_order(code, order)
+        self.assertEqual(self.guests.get_food_total(code), 0)
 
 
 if __name__ == "__main__":
