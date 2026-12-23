@@ -161,10 +161,20 @@ mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS hotel_test"
 mysql -u root -p hotel_test < database/schema.sql
 ```
 
-Set `DB_NAME=hotel_test` in `.env` (change it back afterwards), then run:
+Set `DB_NAME` for the current terminal only. It overrides `.env`, so leave `.env` unchanged.
+Close the terminal when you are done, so the app does not start on the test database.
+
+Windows (PowerShell):
+
+```powershell
+$env:DB_NAME="hotel_test"
+python -m unittest tests.test_services -v
+```
+
+Linux/macOS:
 
 ```bash
-python -m unittest tests.test_services -v
+DB_NAME=hotel_test python -m unittest tests.test_services -v
 ```
 
 ## Security Improvements
