@@ -187,11 +187,31 @@ class TestStay(DatabaseTestCase):
 
 
 class TestFood(DatabaseTestCase):
-    def test_order_total(self):
-        food = FoodService()
-        menu = food.get_menu(2)
-        total = food.calculate_order_total(menu, [(menu[0].item, 2)])
-        self.assertEqual(total, round(menu[0].price * 2, 2))
+    def setUp(self):
+        super().setUp()
+        self.food = FoodService()
+        self.noodles = self.food.get_menu(2)[0]
+        self.soup = self.food.get_menu(3)[0]
+
+    def test_orders_from_several_menus_are_added_to_the_bill(self):
+        code = self.book(0, 1).code
+        self.guests.check_in(code)
+        first = self.food.place_order(code, [(self.noodles, 2), (self.soup, 1)])
+        second = self.food.place_order(code, [(self.soup, 3)])
+        expected = round(self.noodles.price * 2 + self.soup.price * 4, 2)
+        self.assertAlmostEqual(first + second, expected)
+        self.assertAlmostEqual(self.guests.check_out(code), 80 + expected)
+        self.assertAlmostEqual(self.guests.get_guest(code).charge, 80 + expected)
+
+    def test_bad_orders_are_not_saved(self):
+        code = self.book(0, 1).code
+        with self.assertRaises(ValueError):  # not checked in
+            self.food.place_order(code, [(self.soup, 1)])
+        self.guests.check_in(code)
+        for order in ([], [(self.soup, 1), (self.soup, 0)]):
+            with self.assertRaises(ValueError):
+                self.food.place_order(code, order)
+        self.assertEqual(self.guests.get_food_total(code), 0)
 
 
 if __name__ == "__main__":

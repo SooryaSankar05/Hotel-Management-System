@@ -14,6 +14,7 @@ class RoomServiceFrame(ctk.CTkFrame):
         self.service = FoodService()
         self.menu_items = []
         self.order_items = []
+        self.order_code = None
 
         ctk.CTkLabel(
             self, text="Room Service", font=FONT_TITLE, text_color=COLORS["text"]
@@ -100,8 +101,11 @@ class RoomServiceFrame(ctk.CTkFrame):
                 for idx, item in enumerate(self.menu_items)
             ]
             self.menu_table.set_data(rows)
-            self.order_items = []
-            self.order_label.configure(text="Order: (empty)")
+            # Keep the order across menus, but never carry it to another guest.
+            if code != self.order_code:
+                self.order_code = code
+                self.order_items = []
+                self.order_label.configure(text="Order: (empty)")
             self.status.show_info(f"Loaded {len(rows)} menu items.")
         except Exception as exc:
             self.status.show_error(str(exc))
@@ -117,22 +121,20 @@ class RoomServiceFrame(ctk.CTkFrame):
             if qty <= 0:
                 raise ValueError("Quantity must be positive.")
             item = self.menu_items[sno - 1]
-            self.order_items.append((item.item, qty))
-            summary = ", ".join(f"{n} x{q}" for n, q in self.order_items)
-            self.order_label.configure(text=f"Order: {summary}")
+            self.order_items.append((item, qty))
+            summary = ", ".join(f"{i.item} x{q}" for i, q in self.order_items)
+            self.order_label.configure(
+                text=f"Order for {self.order_code}: {summary}"
+            )
             self.status.show_info("Item added.")
         except Exception as exc:
             self.status.show_error(str(exc))
 
     def place_order(self) -> None:
         try:
-            if not self.order_items:
-                raise ValueError("Order is empty.")
-            total = self.service.calculate_order_total(
-                self.menu_items, self.order_items
-            )
+            total = self.service.place_order(self.order_code, self.order_items)
             self.status.show_info(
-                f"Order placed! Total: {total} Rupees. Food will arrive soon."
+                f"Order saved to the bill. Total: {total} Rupees."
             )
             self.order_items = []
             self.order_label.configure(text="Order: (empty)")

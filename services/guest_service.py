@@ -204,6 +204,20 @@ class GuestService:
             )
         return self.get_guest(code)
 
+    def get_food_total(self, code: int) -> float:
+        cursor = self.db.cursor()
+        try:
+            cursor.execute(
+                """
+                SELECT COALESCE(SUM(Quantity * Price), 0)
+                FROM food_order WHERE guest_code = %s
+                """,
+                (code,),
+            )
+            return float(cursor.fetchone()[0])
+        finally:
+            cursor.close()
+
     def _close(self, cursor, code: int, status: str, charge: float) -> None:
         cursor.execute(
             """
@@ -218,7 +232,7 @@ class GuestService:
             guest = self.lock_open_booking(cursor, code)
             if guest.status != STATUS_CHECKED_IN:
                 raise ValueError("Guest has not checked in yet.")
-            charge = guest.total
+            charge = round(guest.total + self.get_food_total(code), 2)
             self._close(cursor, code, STATUS_CHECKED_OUT, charge)
             cursor.execute(
                 "UPDATE room SET Status = %s WHERE Roomno = %s",

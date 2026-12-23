@@ -36,6 +36,16 @@ CREATE TABLE IF NOT EXISTS guest (
     INDEX idx_guest_room (Room)
 );
 
+CREATE TABLE IF NOT EXISTS food_order (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    guest_code INT NOT NULL,
+    Item VARCHAR(120) NOT NULL,
+    Quantity INT NOT NULL,
+    Price DECIMAL(10, 2) NOT NULL,
+    OrderedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (guest_code) REFERENCES guest(code)
+);
+
 -- Seed rooms (idempotent via INSERT IGNORE)
 INSERT IGNORE INTO room VALUES
 ('D201', 'Double Room', 'Single Bath', 'Vacant', 80),

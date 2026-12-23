@@ -4,8 +4,9 @@ from datetime import datetime
 from typing import Dict, List, Tuple
 
 from database.connection import get_db
-from models import FoodItem
+from models import FoodItem, Guest
 from services.guest_service import GuestService
+from utils.status import STATUS_CHECKED_IN
 
 DISH_CATEGORIES: Dict[int, str] = {
     1: "Indian Dish",
@@ -58,18 +59,31 @@ class FoodService:
             cursor.close()
 
     def validate_booking_code(self, code: int) -> None:
-        if not self.guest_service.get_guest(code):
+        guest = self.guest_service.get_guest(code)
+        if not guest:
             raise ValueError("Invalid booking code.")
+        self._require_checked_in(guest)
 
-    def calculate_order_total(
-        self, menu: List[FoodItem], order: List[Tuple[str, int]]
-    ) -> float:
-        price_map = {item.item: item.price for item in menu}
-        total = 0.0
-        for item_name, qty in order:
-            if item_name not in price_map:
-                raise ValueError(f"Unknown menu item: {item_name}")
-            if qty <= 0:
-                raise ValueError("Quantity must be positive.")
-            total += price_map[item_name] * qty
-        return round(total, 2)
+    def _require_checked_in(self, guest: Guest) -> None:
+        if guest.status != STATUS_CHECKED_IN:
+            raise ValueError("Room service is only for checked-in guests.")
+
+    def place_order(self, code: int, order: List[Tuple[FoodItem, int]]) -> float:
+        """Save the order on the guest's bill and return its total."""
+        if not order:
+            raise ValueError("Order is empty.")
+        if any(qty <= 0 for _, qty in order):
+            raise ValueError("Quantity must be positive.")
+        with self.db.transaction() as cursor:
+            # The lock stops a check-out from missing this order.
+            self._require_checked_in(
+                self.guest_service.lock_open_booking(cursor, code)
+            )
+            cursor.executemany(
+                """
+                INSERT INTO food_order (guest_code, Item, Quantity, Price)
+                VALUES (%s, %s, %s, %s)
+                """,
+                [(code, food.item, qty, food.price) for food, qty in order],
+            )
+        return round(sum(food.price * qty for food, qty in order), 2)

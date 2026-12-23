@@ -12,3 +12,6 @@ class CheckoutService:
 
     def get_guest_for_checkout(self, code: int):
         return self.guest_service.get_guest(code)
+
+    def get_food_total(self, code: int) -> float:
+        return self.guest_service.get_food_total(code)
