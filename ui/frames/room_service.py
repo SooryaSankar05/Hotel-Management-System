@@ -36,6 +36,7 @@ class RoomServiceFrame(ctk.CTkFrame):
             row2,
             values=[f"{k}. {v}" for k, v in DISH_CATEGORIES.items()],
             width=220,
+            state="readonly",
         )
         self.dish_combo.pack(side="left", padx=10)
         if self.dish_combo.cget("values"):

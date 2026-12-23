@@ -12,6 +12,9 @@ Existing databases need `database/upgrade_history.sql`. See the README.
 - GitHub Actions runs the tests against MySQL, including one stay through the real screens
 
 ### Fixed
+- Bookings can no longer start in the past
+- Dropdowns no longer accept typed text, which could search the wrong room type
+- The dashboard shows an error and keeps its last numbers when the database is unreachable
 - A future booking no longer blocks the room from today
 - Two PCs can no longer book the same room for the same dates
 - A second PC no longer shows old data

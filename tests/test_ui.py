@@ -1,4 +1,4 @@
-"""One stay, driven through the real screens."""
+"""Tests that drive the real screens."""
 
 import unittest
 from datetime import date, timedelta
@@ -13,12 +13,34 @@ def fill(entry, value) -> None:
     entry.insert(0, str(value))
 
 
-class TestStayThroughScreens(unittest.TestCase):
-    def test_book_order_food_and_check_out(self):
+class TestScreens(unittest.TestCase):
+    def setUp(self):
         reset_test_database()
-        app = HotelApp()
-        self.addCleanup(app.on_closing)
+        self.app = HotelApp()
+        self.addCleanup(self.app.on_closing)
 
+    def test_dropdowns_do_not_accept_typing(self):
+        booking = self.app.frames["booking"]
+        food = self.app.frames["room_service"]
+        for box in (booking.room_type, booking.room_option, food.dish_combo):
+            self.assertEqual(box.cget("state"), "readonly")
+        booking.room_type.set("Suite Room")
+        booking._on_room_type_change("Suite Room")
+        self.assertEqual(booking.room_option.get(), "Single Room- Single Bath")
+
+    def test_dashboard_keeps_numbers_and_shows_error_when_database_fails(self):
+        dashboard = self.app.frames["dashboard"]
+        with patch.object(
+            dashboard.guest_service, "get_active_guests", side_effect=OSError("db down")
+        ):
+            dashboard.refresh()
+        self.assertIn("db down", dashboard.status.cget("text"))
+        self.assertEqual(len(dashboard.cards_frame.winfo_children()), 4)
+        dashboard.refresh()
+        self.assertEqual(dashboard.status.cget("text"), "")
+
+    def test_book_order_food_and_check_out(self):
+        app = self.app
         booking = app.frames["booking"]
         fill(booking.entries["name"], "Test Guest")
         fill(booking.entries["check_in"], date.today())

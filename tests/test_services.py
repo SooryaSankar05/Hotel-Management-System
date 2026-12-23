@@ -39,6 +39,14 @@ class DatabaseTestCase(unittest.TestCase):
     def book(self, start: int, end: int, room: str = ROOM):
         return self.guests.create_booking("Test Guest", TODAY, room, day(start), day(end))
 
+    def move_to(self, code: int, start: int, end: int) -> None:
+        """Put a booking on past dates, as if time had gone by."""
+        with get_db().transaction() as cursor:
+            cursor.execute(
+                "UPDATE guest SET checkin = %s, checkout = %s WHERE code = %s",
+                (day(start), day(end), code),
+            )
+
     def room_status(self) -> str:
         return self.rooms.get_room(ROOM).status
 
@@ -70,6 +78,19 @@ class TestBookingDates(DatabaseTestCase):
 
         self.assertFalse(found(14, 16))
         self.assertTrue(found(15, 16))
+
+    def test_past_check_in_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "past"):
+            self.book(-1, 2)
+        code = self.book(1, 2).code
+        with self.assertRaisesRegex(ValueError, "past"):
+            self.guests.update_dates(code, day(-1), day(2))
+
+    def test_staying_guest_can_extend(self):
+        code = self.book(0, 2).code
+        self.guests.check_in(code)
+        self.move_to(code, -1, 1)
+        self.assertEqual(self.guests.update_dates(code, day(-1), day(3)).days, 4)
 
     def test_unknown_room_is_rejected(self):
         with self.assertRaises(ValueError):
@@ -154,18 +175,16 @@ class TestStay(DatabaseTestCase):
 
     def test_check_in_rules(self):
         early = self.book(5, 6).code
-        ended = self.book(-3, 0).code
+        ended = self.book(0, 3).code
+        self.move_to(ended, -3, 0)
         for code in (early, ended):
             with self.assertRaises(ValueError):
                 self.guests.check_in(code)
 
     def test_check_in_waits_for_the_last_guest_to_leave(self):
-        staying = self.book(-2, 0)
-        with get_db().transaction() as cursor:
-            cursor.execute(
-                "UPDATE guest SET Status = 'Checked In' WHERE code = %s", (staying.code,)
-            )
-            cursor.execute("UPDATE room SET Status = 'Occupied' WHERE Roomno = %s", (ROOM,))
+        staying = self.book(0, 2)
+        self.guests.check_in(staying.code)
+        self.move_to(staying.code, -2, 0)
         arriving = self.book(0, 2).code
         with self.assertRaisesRegex(ValueError, "still occupied"):
             self.guests.check_in(arriving)
