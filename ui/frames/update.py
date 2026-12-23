@@ -4,7 +4,7 @@ import customtkinter as ctk
 
 from services.guest_service import GuestService
 from ui.theme import COLORS, FONT_BODY, FONT_TITLE
-from ui.widgets import DataTable, StatusMessage
+from ui.widgets import GUEST_COLUMNS, DataTable, StatusMessage
 from utils.validators import validate_booking_code, validate_date_string, validate_name
 
 
@@ -29,17 +29,7 @@ class UpdateFrame(ctk.CTkFrame):
 
         self.table = DataTable(
             self,
-            columns=[
-                "Code",
-                "Name",
-                "Reg Date",
-                "Room",
-                "Check-In",
-                "Check-Out",
-                "Status",
-                "Days",
-                "Total",
-            ],
+            columns=GUEST_COLUMNS,
         )
         self.table.pack(fill="x", padx=20, pady=10)
 
@@ -76,21 +66,7 @@ class UpdateFrame(ctk.CTkFrame):
 
     def _display_guest(self, guest) -> None:
         self.current_guest = guest
-        self.table.set_data(
-            [
-                (
-                    guest.code,
-                    guest.name,
-                    guest.reg_date,
-                    guest.room,
-                    guest.check_in,
-                    guest.check_out,
-                    guest.status,
-                    guest.days,
-                    guest.total,
-                )
-            ]
-        )
+        self.table.set_data([guest.as_tuple()])
         self.name_entry.delete(0, "end")
         self.name_entry.insert(0, guest.name)
         self.checkin_entry.delete(0, "end")

@@ -5,6 +5,19 @@ from tkinter import ttk
 
 from ui.theme import COLORS, FONT_BODY, FONT_HEADING
 
+# Same order as Guest.as_tuple()
+GUEST_COLUMNS = [
+    "Code",
+    "Name",
+    "Reg Date",
+    "Room",
+    "Check-In",
+    "Check-Out",
+    "Status",
+    "Days",
+    "Total",
+]
+
 
 class DataTable(ctk.CTkFrame):
     """Scrollable table built on ttk.Treeview."""

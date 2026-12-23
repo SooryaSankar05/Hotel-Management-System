@@ -185,7 +185,7 @@ class GuestService:
         if guest.status == STATUS_CHECKED_IN:
             raise ValueError("Guest has already checked in. Use check-out instead.")
 
-        charge = round(guest.total * 0.1, 2)
+        charge = guest.cancellation_charge
         with self.db.transaction() as cursor:
             cursor.execute("DELETE FROM guest WHERE code = %s", (code,))
             cursor.execute(

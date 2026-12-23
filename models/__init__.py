@@ -52,6 +52,10 @@ class Guest:
             total=int(row[8]),
         )
 
+    @property
+    def cancellation_charge(self) -> float:
+        return round(self.total * 0.1, 2)
+
     def as_tuple(self) -> tuple:
         return (
             self.code,

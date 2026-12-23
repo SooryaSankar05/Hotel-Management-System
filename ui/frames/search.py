@@ -4,7 +4,7 @@ import customtkinter as ctk
 
 from services.guest_service import GuestService
 from ui.theme import COLORS, FONT_BODY, FONT_TITLE
-from ui.widgets import DataTable, StatusMessage
+from ui.widgets import GUEST_COLUMNS, DataTable, StatusMessage
 from utils.validators import validate_booking_code
 
 
@@ -36,34 +36,11 @@ class SearchFrame(ctk.CTkFrame):
         table_frame.pack(fill="both", expand=True, padx=20, pady=10)
         self.table = DataTable(
             table_frame,
-            columns=[
-                "Code",
-                "Name",
-                "Reg Date",
-                "Room",
-                "Check-In",
-                "Check-Out",
-                "Status",
-                "Days",
-                "Total",
-            ],
+            columns=GUEST_COLUMNS,
         )
         self.table.pack(fill="both", expand=True, padx=5, pady=5)
         self.status = StatusMessage(self)
         self.status.pack(pady=5)
-
-    def _guest_to_row(self, guest) -> tuple:
-        return (
-            guest.code,
-            guest.name,
-            guest.reg_date,
-            guest.room,
-            guest.check_in,
-            guest.check_out,
-            guest.status,
-            guest.days,
-            guest.total,
-        )
 
     def search(self) -> None:
         try:
@@ -71,7 +48,7 @@ class SearchFrame(ctk.CTkFrame):
             guest = self.service.get_guest(code)
             if not guest:
                 raise ValueError("No booking found for this code.")
-            self.table.set_data([self._guest_to_row(guest)])
+            self.table.set_data([guest.as_tuple()])
             self.status.show_info("Booking found.")
         except Exception as exc:
             self.status.show_error(str(exc))
@@ -79,7 +56,7 @@ class SearchFrame(ctk.CTkFrame):
     def show_all(self) -> None:
         try:
             guests = self.service.get_all_guests()
-            rows = [self._guest_to_row(g) for g in guests]
+            rows = [g.as_tuple() for g in guests]
             self.table.set_data(rows)
             self.status.show_info(f"Showing {len(rows)} booking(s).")
         except Exception as exc:
